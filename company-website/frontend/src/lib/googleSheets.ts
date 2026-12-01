@@ -114,8 +114,17 @@ export async function sendToGoogleSheet(data: GoogleSheetSubmission): Promise<Go
           return { success: false, error };
         }
         // Saved, but the team wasn't emailed: surface it instead of failing silently.
+        // A reply with no `emailed` field comes from a deployment older than the
+        // email feature, which is a missing "Deploy > New version", not a mail error.
         if (body.emailed === false) {
-          console.warn("[GoogleSheets] Lead saved but the email notification failed.");
+          console.warn(
+            `[GoogleSheets] Lead saved but the email notification failed: ${body.emailError || "unknown error"}`
+          );
+        } else if (body.emailed === undefined) {
+          console.warn(
+            "[GoogleSheets] Lead saved but NO email was sent: the live Apps Script predates email " +
+              "notifications. Deploy a new version of scripts/google-sheets-script.js (see GOOGLE_SHEETS_DEPLOYMENT.md)."
+          );
         }
         return { success: true };
       }
